@@ -29,7 +29,6 @@ public interface IIdentityService
     Task<Result> ResetPasswordAsync(ApplicationUser user, string token, string newPassword, CancellationToken cancellationToken = default);
 
     // --- Email Confirmation ---
-    Task<Result<string>> GenerateEmailConfirmationTokenAsync(ApplicationUser user, CancellationToken cancellationToken = default);
-    Task<Result> ConfirmEmailAsync(ApplicationUser user, string token, CancellationToken cancellationToken = default);
+    Task<Result> MarkEmailConfirmedAsync(ApplicationUser user, CancellationToken cancellationToken = default);
     Task<bool> IsEmailConfirmedAsync(ApplicationUser user, CancellationToken cancellationToken = default);
 }

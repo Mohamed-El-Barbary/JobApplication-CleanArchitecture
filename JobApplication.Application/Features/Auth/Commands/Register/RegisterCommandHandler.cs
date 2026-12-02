@@ -10,12 +10,10 @@ using JobApplication.Domain.Enums;
 using JobApplication.Domain.Repositories;
 using Mapster;
 using MediatR;
-using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web;
 
 internal class RegisterCommandHandler(
     IIdentityService identityService,
@@ -117,6 +115,7 @@ internal class RegisterCommandHandler(
             UserId = user.Id,
             FullName = user.FullName,
             Email = user.Email!,
+            EmailVerificationRequired = true,
             Roles = roles,
             AccessToken = accessToken,
             AccessTokenExpiresAt = accessTokenExpiresAt,

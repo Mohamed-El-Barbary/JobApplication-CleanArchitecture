@@ -11,6 +11,7 @@ public class AuthMappingConfig : IRegister
             .Map(dest => dest.UserId, src => src.UserId)
             .Map(dest => dest.FullName, src => src.FullName)
             .Map(dest => dest.Email, src => src.Email)
+            .Map(dest => dest.EmailVerificationRequired, src => src.EmailVerificationRequired)
             .Map(dest => dest.Roles, src => src.Roles)
             .Map(dest => dest.AccessToken, src => src.AccessToken)
             .Map(dest => dest.AccessTokenExpiresAt, src => src.AccessTokenExpiresAt)

@@ -8,6 +8,8 @@ public class AuthenticationResponse
 
     public string Email { get; set; } = null!;
 
+    public bool EmailVerificationRequired { get; set; }
+
     public IReadOnlyCollection<string> Roles { get; set; }
         = Array.Empty<string>();
 

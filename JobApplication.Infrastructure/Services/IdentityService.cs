@@ -45,7 +45,8 @@ public class IdentityService(
         {
             FullName = fullName,
             Email = email,
-            UserName = email
+            UserName = email,
+            EmailConfirmed = false
         };
 
         var createResult = await userManager.CreateAsync(user, password);
@@ -205,15 +206,10 @@ public class IdentityService(
         return Result.Success();
     }
 
-    public async Task<Result<string>> GenerateEmailConfirmationTokenAsync(ApplicationUser user, CancellationToken cancellationToken = default)
+    public async Task<Result> MarkEmailConfirmedAsync(ApplicationUser user, CancellationToken cancellationToken = default)
     {
-        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-        return token;
-    }
-
-    public async Task<Result> ConfirmEmailAsync(ApplicationUser user, string token, CancellationToken cancellationToken = default)
-    {
-        var result = await userManager.ConfirmEmailAsync(user, token);
+        user.EmailConfirmed = true;
+        var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
             var errors = string.Join("; ", result.Errors.Select(e => e.Description));
