@@ -2,21 +2,22 @@ namespace JobApplication.Application.Features.Auth.Commands.ResetPassword;
 
 using JobApplication.Application.Interfaces;
 using JobApplication.Domain.Common;
+using JobApplication.Domain.Enums;
 using MediatR;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web;
 
 internal class ResetPasswordCommandHandler(
-    IIdentityService identityService) : IRequestHandler<ResetPasswordCommand, Result>
+    IIdentityService identityService,
+    IOtpService otpService) : IRequestHandler<ResetPasswordCommand, Result>
 {
     public async Task<Result> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Email))
             return Result.Failure(Error.Validation("Auth.ResetPassword.EmailRequired", "Email is required."));
             
-        if (string.IsNullOrWhiteSpace(request.Token))
-            return Result.Failure(Error.Validation("Auth.ResetPassword.TokenRequired", "Token is required."));
+        if (string.IsNullOrWhiteSpace(request.Otp))
+            return Result.Failure(Error.Validation("Auth.ResetPassword.OtpRequired", "OTP is required."));
 
         if (string.IsNullOrWhiteSpace(request.NewPassword))
             return Result.Failure(Error.Validation("Auth.ResetPassword.NewPasswordRequired", "New password is required."));
@@ -26,20 +27,22 @@ internal class ResetPasswordCommandHandler(
 
         var userResult = await identityService.GetUserByEmailAsync(request.Email, cancellationToken);
         if (userResult.IsFailure)
-            return Result.Failure(userResult.Error!); // Or return a generic error if desired, but user already has token from email
+            return Result.Failure(Error.Validation("Auth.ResetPassword.InvalidOtp", "OTP is invalid or expired."));
 
-        // The token needs to be decoded before using it with Identity
-        // Depending on how it's sent from the client, we might need to HttpUtility.UrlDecode it, 
-        // but if the client already sends it decoded we don't. Let's assume the client passes the raw string from URL.
-        var decodedToken = HttpUtility.UrlDecode(request.Token);
-        // Replace spaces with + if they got stripped, though UrlDecode usually handles it.
-        decodedToken = decodedToken.Replace(" ", "+");
+        var user = userResult.Value;
+        var isValidOtp = await otpService.VerifyAsync(OtpPurpose.PasswordReset, user.Email!, request.Otp, cancellationToken);
+        if (!isValidOtp)
+            return Result.Failure(Error.Validation("Auth.ResetPassword.InvalidOtp", "OTP is invalid or expired."));
 
-        var resetResult = await identityService.ResetPasswordAsync(userResult.Value, decodedToken, request.NewPassword, cancellationToken);
+        var tokenResult = await identityService.GeneratePasswordResetTokenAsync(user, cancellationToken);
+        if (tokenResult.IsFailure)
+            return Result.Failure(tokenResult.Error!);
+
+        var resetResult = await identityService.ResetPasswordAsync(user, tokenResult.Value, request.NewPassword, cancellationToken);
         if (resetResult.IsFailure)
             return Result.Failure(resetResult.Error!);
 
-        await identityService.RevokeAllRefreshTokensAsync(userResult.Value, cancellationToken);
+        await identityService.RevokeAllRefreshTokensAsync(user, cancellationToken);
 
         return Result.Success();
     }

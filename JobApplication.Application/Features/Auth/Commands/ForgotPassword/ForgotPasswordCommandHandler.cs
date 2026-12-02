@@ -11,8 +11,8 @@ using System.Threading.Tasks;
 using System.Web;
 
 internal class ForgotPasswordCommandHandler(
+    IEmailService emailService,
     IIdentityService identityService,
-    IBackgroundJobClient backgroundJobClient,
     IOtpService otpService) : IRequestHandler<ForgotPasswordCommand, Result>
 {
     public async Task<Result> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
@@ -33,12 +33,11 @@ internal class ForgotPasswordCommandHandler(
            user.Email!,
            ck: cancellationToken);
 
-        backgroundJobClient.Enqueue<IEmailService>(
-            x => x.SendOtpEmailAsync(
+        await emailService.SendOtpEmailAsync(
                 user.Email!,
                 otp,
                 OtpPurpose.PasswordReset,
-                CancellationToken.None));
+                CancellationToken.None);
 
         return Result.Success();
     }
